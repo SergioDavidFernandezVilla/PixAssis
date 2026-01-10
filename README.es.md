@@ -1,66 +1,59 @@
-PixAssis RAG API
+# PixAssis RAG API
 
-Sistema RAG (Retrieval-Augmented Generation) listo para producción con búsqueda híbrida, re-ranker, métricas, streaming y un CLI administrativo para ingestión de datasets.
+Sistema RAG (Retrieval-Augmented Generation) listo para producción con búsqueda híbrida, re-ranking, métricas, streaming y un CLI administrativo para ingestión de datasets.
 
-Diseñado para casos reales: chat privado con documentos, soporte interno y bases de conocimiento empresariales.
+Diseñado para casos de uso reales: chat privado con documentos, sistemas de soporte interno y bases de conocimiento empresariales.
 
-✨ Features clave
-🎯 Core RAG
+## ✨ Características Clave
 
-🔎 Búsqueda híbrida (FAISS + semántica)
+### 🎯 Core RAG
 
-🎯 Re-ranker con Cross-Encoder
+- 🔎 Búsqueda híbrida (FAISS + semántica / palabras clave)
+- 🎯 Re-Ranker con Cross-Encoder
+- ⚡ Respuestas en streaming en tiempo real
+- 📚 Soporte multi-fuente de documentos
+- 🧠 Respuestas contextuales vía embeddings
 
-⚡ Streaming en tiempo real
+### 🔐 Seguridad & Control
 
-📚 Múltiples fuentes de datos
+- 🔑 OAuth opcional (Google / GitHub)
+- 🚦 Rate limiting
+  - Anónimos: 10 req/hora
+  - Autenticados: 100 req/hora
+- 🛡️ Manejo robusto de errores
 
-🧠 Respuestas contextuales con embeddings
+### 📊 Observabilidad
 
-🔐 Seguridad & Control
+- Métricas de latencia
+- Uso de re-ranker
+- Queries por hora
+- Listo para Prometheus / Grafana
 
-🔑 OAuth opcional (Google / GitHub)
+### 🛠️ CLI Administrativo (Ingestión de Datos)
 
-🚦 Rate limiting
+- Agregar datasets sin redeploy
+- Crawling de sitios web con CrawlerAI + LLM
+- Ingestión de PDFs, páginas web y fuentes personalizadas
+- Reconstrucción de índices vectoriales de forma interactiva
 
-Anónimos: 10 req/hora
+## 🧱 Arquitectura
 
-Autenticados: 100 req/hora
+### API de Alto Nivel
 
-🛡️ Manejo robusto de errores
-
-📊 Observabilidad
-
-Métricas de latencia
-
-Uso de re-ranker
-
-Queries por hora
-
-Listo para Prometheus / Grafana
-
-🛠️ CLI Administrativo (Ingestión)
-
-Agregar datasets sin redeploy
-
-Crawling de sitios con CrawlerAI + LLM
-
-Ingestión de PDFs y webs
-
-Reconstrucción de índices vectoriales
-
-🧱 Arquitectura
-API
-Cliente (UI)
+```
+Cliente (Web UI)
 └── API (FastAPI)
-├── Routers (ask, search, metrics, health)
-├── RAGService (singleton)
-│ ├── Embedder
-│ ├── HybridFaissStore (+ re-ranker)
-│ └── LLM Client
-└── Metrics / State
+    ├── Routers (ask, search, metrics, health)
+    ├── RAGService (singleton)
+    │   ├── Embedder
+    │   ├── HybridFaissStore (+ Re-Ranker)
+    │   └── LLM Client
+    └── Metrics / State
+```
 
-Core RAG
+### Sistema Core RAG
+
+```
 system_rag/
 ├── config/
 ├── embeddings/
@@ -68,43 +61,112 @@ system_rag/
 ├── llm/
 ├── rag/
 ├── services/
-│ └── rag_user (RAGService)
+│   └── rag_user (RAGService singleton)
 ├── vectorstore/
 ├── tests/
 ├── utils/
 └── rag_admin_cli.py
+```
 
-▶️ Ejecución local
-Backend
+## 🚀 Endpoints de la API
 
-⚠️ Es obligatorio usar entorno virtual
+- `GET /api/health`
+- `POST /api/ask`
+- `POST /api/ask/streaming`
+- `POST /api/search`
+- `POST /api/reload`
+- `GET /api/stats`
+- `GET /api/metrics`
+- `GET /api/metrics/recent`
+- `GET /api/dashboard`
 
+## ⚙️ Configuración del Entorno
+
+Crea un archivo `.env`:
+
+```env
+GROQ_API_KEY=your_api_key
+DEFAULT_MODEL=fast
+RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
+
+MAX_RETRIES=3
+TIMEOUT=30.0
+DEBUG=true
+
+MONGO_URI=mongodb://localhost:27017
+DB_NAME=database
+USER=user
+PASSWORD=password
+```
+
+## ▶️ Ejecución Local
+
+### Backend
+
+> ⚠️ **Es obligatorio usar entorno virtual**
+
+```bash
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # Linux / macOS
+venv\Scripts\activate     # Windows
 pip install -r requirements.txt
+```
 
-Desde la carpeta raíz app/:
+Desde la raíz `app/`:
 
+```bash
 python -m backend.main
+```
 
-CLI Administrativo
+**Backend disponible en:**
 
-Desde la raíz del proyecto con venv activo:
+- http://localhost:8000
 
+**Documentación de la API:**
+
+- http://localhost:8000/docs
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+**Frontend:**
+
+- http://localhost:3000
+
+## 🧠 CLI Administrativo – Gestión de Datasets
+
+> Debe ejecutarse desde la raíz del proyecto con venv activado
+
+```bash
 python -m system_rag.rag_admin_cli
+```
 
-🧪 Casos de uso
+**Capacidades:**
 
-Chat privado con documentos
+- Agregar nuevas fuentes de datos
+- Crawling de sitios web con IA
+- Reconstruir índices FAISS
+- Gestionar datasets activos de forma interactiva
 
-Soporte interno
+## 🧪 Casos de Uso
 
-Base de conocimiento empresarial
+- Chat privado con documentos
+- Bots de soporte interno
+- Bases de conocimiento empresariales
+- Demos públicas controladas
+- Auditoría y optimización de RAG
 
-Demos públicas controladas
+## 🧊 Estado del Proyecto
 
-Auditoría y optimización de RAG
+**Estable / Congelado**
 
-🧊 Estado del proyecto
+Listo para producción, demos, freelancing y despliegues.
 
-Estable y listo para producción, demos y freelancing.
+## 📬 Contacto
+
+Proyecto de demostración para trabajo freelance y consultoría en RAG.
