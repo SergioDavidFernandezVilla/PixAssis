@@ -2,6 +2,8 @@
 
 Backend RAG (Retrieval-Augmented Generation) listo para producción, con **Hybrid Search**, **re-ranker**, **métricas**, **streaming** y **observabilidad**.
 
+> Enfocado a resolver casos reales: chat privado con documentos, soporte interno y bases de conocimiento empresariales.
+
 ---
 
 ## ✨ Features clave
@@ -74,14 +76,27 @@ Client
 
 ## ⚙️ Configuración
 
-Crea `.env` basado en:
+Crea un archivo `.env` basado en el siguiente ejemplo:
 
-```
-LLM_MODEL=
+```env
+# ── LLM / RAG ─────────────────────────────
+GROQ_API_KEY=your_groq_api_key
+DEFAULT_MODEL=fast
 RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
-TOP_K=3
-INITIAL_K=12
+
+# ── Runtime ───────────────────────────────
+MAX_RETRIES=3
+TIMEOUT=30.0
+DEBUG=true
+
+# ── Database (MongoDB) ────────────────────
+MONGO_URI=mongodb://localhost:27017
+DB_NAME=database
+USER=user
+PASSWORD=password
 ```
+
+> ⚠️ **Nota:** nunca subas el archivo `.env` al repositorio. Usa `.env.example` para compartir configuración.
 
 ---
 
