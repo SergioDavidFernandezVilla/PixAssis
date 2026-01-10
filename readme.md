@@ -104,6 +104,26 @@ PASSWORD=password
 
 ### Backend
 
+> 📦 **Requisito:** se recomienda usar un entorno virtual (`venv`).
+
+Crear y activar el entorno virtual:
+
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Linux / macOS
+source venv/bin/activate
+```
+
+Instalar dependencias:
+
+```bash
+pip install -r requirements.txt
+```
+
 Desde la **carpeta raíz `app/`** ejecuta:
 
 ```bash
