@@ -209,7 +209,7 @@ export default function ChatInterfaceComponent() {
         <div className="flex-1 flex flex-col">
           <header className="border-b border-zinc-700 p-5">
             <h1 className="text-4xl font-bold">
-              🤖 Demo Sistema RAG con Hybrid Searc
+              🤖 Demo Sistema RAG con Hybrid Search
             </h1>
             <p className="text-zinc-400 text-sm mt-2">
               {currentConversation
