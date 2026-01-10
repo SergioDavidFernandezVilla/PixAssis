@@ -1,201 +1,180 @@
-# PixAssis RAG API
+PixAssis RAG API
 
-Backend RAG (Retrieval-Augmented Generation) listo para producción, con **Hybrid Search**, **re-ranker**, **métricas**, **streaming** y **observabilidad**.
+Production-ready Retrieval-Augmented Generation (RAG) system with Hybrid Search, re-ranking, metrics, streaming, and an administrative CLI for dataset ingestion.
 
-> Enfocado a resolver casos reales: chat privado con documentos, soporte interno y bases de conocimiento empresariales.
+Designed for real-world use cases: private document chat, internal support systems, and enterprise knowledge bases.
 
----
+✨ Key Features
+🎯 Core RAG
 
-## ✨ Features clave
+🔎 Hybrid Search (FAISS + semantic / keyword)
 
-### 🎯 Core RAG
+🎯 Cross-Encoder Re-Ranker
 
-- 🔎 **Hybrid Search** (FAISS + keyword)
-- 🎯 **Re-ranker** configurable
-- ⚡ **Streaming en tiempo real**
-- 📚 **Múltiples fuentes de datos**
-- 🧠 **Respuestas contextuales basadas en embeddings**
+⚡ Real-time streaming responses
 
-### 🔐 Seguridad & Control
+📚 Multi-source document support
 
-- 🔑 **Autenticación opcional** (OAuth Google / GitHub)
-- 🚦 **Rate limiting diferenciado**
+🧠 Context-aware answers via embeddings
 
-  - Anónimos: **10 requests / hora**
-  - Autenticados: **100 requests / hora**
+🔐 Security & Control
 
-- 🛡️ **Manejo robusto de errores**
+🔑 Optional OAuth (Google / GitHub)
 
-### 🧑‍💻 UX & Producto
+🚦 Rate limiting
 
-- 💬 **Interfaz conversacional**
-- 🕓 **Historial de conversaciones persistente**
-- 🔄 **Streaming de respuestas**
-- ⏳ **Estados de carga y error claros**
+Anonymous: 10 req/hour
 
----
+Authenticated: 100 req/hour
 
-## 🧱 Arquitectura (high-level)
+🛡️ Robust error handling
 
-```
-Client
-  └── API (FastAPI)
-        ├── Routers (ask, search, metrics, health)
-        ├── RAGService (singleton)
-        │     ├── Embedder
-        │     ├── HybridFaissStore (+ reranker)
-        │     └── LLM client
-        └── Metrics / State
-```
+📊 Observability
 
----
+Latency metrics
 
-## 🚀 Endpoints principales
+Re-ranker usage
 
-- `GET /api/health` — Health check
-- `POST /api/ask` — Q&A RAG
-- `POST /api/ask/streaming` — Streaming
-- `POST /api/search` — Búsqueda sin generación
-- `POST /api/reload` — Recarga de fuentes
-- `GET /api/stats` — Stats del RAG
-- `GET /api/metrics` — Métricas agregadas
-- `GET /api/metrics/recent` — Requests recientes
-- `GET /api/dashboard` — Dashboard
+Queries per hour
 
----
+Ready for Prometheus / Grafana
 
-## 🧪 Casos de uso
+🛠️ Admin CLI (Dataset Ingestion)
 
-- Chat privado con PDFs, webs y documentos internos
-- Soporte técnico interno para equipos
-- Base de conocimiento empresarial
-- Demo pública controlada (modo anónimo)
-- Optimización y auditoría de RAG existente
+Add datasets without redeploy
 
----
+Crawl websites using CrawlerAI + LLM
 
-## ⚙️ Configuración
+Ingest PDFs, web pages, and custom sources
 
-Crea un archivo `.env` basado en el siguiente ejemplo:
+Rebuild vector indexes interactively
 
-```env
-# ── LLM / RAG ─────────────────────────────
-GROQ_API_KEY=your_groq_api_key
+🧱 Architecture
+High-Level API
+Client (Web UI)
+└── API (FastAPI)
+├── Routers (ask, search, metrics, health)
+├── RAGService (singleton)
+│ ├── Embedder
+│ ├── HybridFaissStore (+ Re-Ranker)
+│ └── LLM Client
+└── Metrics / State
+
+Core RAG System
+system_rag/
+├── config/
+├── embeddings/
+├── ingest/
+├── llm/
+├── rag/
+├── services/
+│ └── rag_user (RAGService singleton)
+├── vectorstore/
+├── tests/
+├── utils/
+└── rag_admin_cli.py
+
+🚀 API Endpoints
+
+GET /api/health
+
+POST /api/ask
+
+POST /api/ask/streaming
+
+POST /api/search
+
+POST /api/reload
+
+GET /api/stats
+
+GET /api/metrics
+
+GET /api/metrics/recent
+
+GET /api/dashboard
+
+⚙️ Environment Setup
+
+Create a .env file:
+
+GROQ_API_KEY=your_api_key
 DEFAULT_MODEL=fast
 RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 
-# ── Runtime ───────────────────────────────
 MAX_RETRIES=3
 TIMEOUT=30.0
 DEBUG=true
 
-# ── Database (MongoDB) ────────────────────
 MONGO_URI=mongodb://localhost:27017
 DB_NAME=database
 USER=user
 PASSWORD=password
-```
 
-> ⚠️ **Nota:** nunca subas el archivo `.env` al repositorio. Usa `.env.example` para compartir configuración.
+▶️ Run Locally
+Backend
 
----
+⚠️ Virtual environment required
 
-## ▶️ Ejecución local
-
-### Backend
-
-> 📦 **Requisito:** se recomienda usar un entorno virtual (`venv`).
-
-Crear y activar el entorno virtual:
-
-```bash
 python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# Linux / macOS
-source venv/bin/activate
-```
-
-Instalar dependencias:
-
-```bash
+source venv/bin/activate # Linux / macOS
+venv\Scripts\activate # Windows
 pip install -r requirements.txt
-```
 
-Desde la **carpeta raíz `app/`** ejecuta:
+From the app/ root:
 
-```bash
 python -m backend.main
-```
 
-El backend se levantará en:
+Backend available at:
 
-```
 http://localhost:8000
-```
 
-Swagger / OpenAPI:
+API Docs:
 
-```
 http://localhost:8000/docs
-```
 
-### Frontend
-
-En una terminal separada, entra a la carpeta `frontend-rag-ui/` y ejecuta:
-
-```bash
+Frontend
+cd frontend
 npm install
 npm run dev
-```
 
-El frontend estará disponible en:
+Frontend:
 
-```
 http://localhost:3000
-```
 
----
+🧠 Admin CLI – Dataset Management
 
----
+Must be executed from project root with venv activated
 
-## 📈 Métricas
+python -m system_rag.rag_admin_cli
 
-- Tiempo promedio de respuesta
-- Docs recuperados
-- Uso de re-ranker
-- Queries por hora
+Capabilities:
 
-Diseñado para extender a Prometheus / Grafana.
+Add new data sources
 
----
+Crawl websites with AI
 
-## 🚀 Modos de operación
+Rebuild FAISS indexes
 
-### 🧪 Demo Mode (Anónimo)
+Manage active datasets interactively
 
-- Acceso sin registro
-- Ideal para pruebas rápidas y demos
-- Rate limit: **10 requests / hora**
+🧪 Use Cases
 
-### 🔐 Full Mode (Autenticado)
+Private document chat
 
-- OAuth con Google / GitHub
-- Historial persistente
-- Rate limit: **100 requests / hora**
+Internal support bots
 
----
+Enterprise knowledge bases
 
-## 🧊 Estado del proyecto
+Controlled public demos
 
-**Congelado (estable)** — listo para demos, freelancing y despliegue.
+RAG auditing & optimization
 
-Nuevas features se agregan únicamente bajo requerimientos reales de cliente.
+🧊 Project Status
 
----
+Stable / Frozen
+Production-ready for demos, freelancing, and deployments.
 
-## 📬 Contacto
+📬 Contact
 
-Proyecto demostrativo para trabajos freelance y consultoría en sistemas RAG.
+Demonstration project for freelance work and RAG consulting.
