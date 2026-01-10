@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "concepto_de_20260102_011925",
+    "url": "https://concepto.de/informatica/",
+    "domain": "concepto_de",
+    "filename": "datasets/web/sources/concepto_de_20260102_011925.json",
+    "doc_count": 21,
+    "ingested_at": "20260102_011925",
+    "processed_with": "fast"
+  },
+  {
+    "source_id": "en_wikipedia_org_20260107_165001",
+    "url": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+    "domain": "en_wikipedia_org",
+    "filename": "datasets/web/sources/en_wikipedia_org_20260107_165001.json",
+    "doc_count": 37,
+    "ingested_at": "20260107_165001",
+    "processed_with": "quality"
+  }
+]

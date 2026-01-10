@@ -1,0 +1,13 @@
+{
+  "metadata": {
+    "last_updated": "2026-01-07T16:51:58.792999",
+    "total_sources": 2,
+    "by_type": {
+      "web": 2
+    }
+  },
+  "indices": {
+    "web": "datasets/web/sources/web_index.json",
+    "pdf": "datasets/pdfs/sources/pdf_index.json"
+  }
+}
