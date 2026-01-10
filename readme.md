@@ -102,16 +102,42 @@ PASSWORD=password
 
 ## ▶️ Ejecución local
 
+### Backend
+
+Desde la **carpeta raíz `app/`** ejecuta:
+
 ```bash
-pip install -r requirements.txt
-uvicorn main:app --reload
+python -m backend.main
 ```
 
-Swagger:
+El backend se levantará en:
+
+```
+http://localhost:8000
+```
+
+Swagger / OpenAPI:
 
 ```
 http://localhost:8000/docs
 ```
+
+### Frontend
+
+En una terminal separada, entra a la carpeta `frontend-rag-ui/` y ejecuta:
+
+```bash
+npm install
+npm run dev
+```
+
+El frontend estará disponible en:
+
+```
+http://localhost:3000
+```
+
+---
 
 ---
 
