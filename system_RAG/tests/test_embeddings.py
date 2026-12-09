@@ -1,66 +1,40 @@
-import pytest
 import numpy as np
-from embeddings.embedder import Embedder
+import pytest
+
+from system_RAG.embeddings.embedder import Embedder
 
 
-class TestEmbedder():
-    
-    @pytest.fixture
-    def embedder(self):
-        """Crea una instancia del embedder para usarla en test"""
-        return Embedder()
-    
-    
-    def test_embedded_initialization(self, embedder):
-        """Verificar que el embedder se inicialize correctamente"""
-        assert embedder is not None
-        
-    def test_embedded_single_test(self, embedder):
-        """Prueba embedding de un texto simple"""
-        text = "Este es un nuevo texto"
-        embeddings = embedder.embed(text)
-        
-        assert embeddings is not None
-        assert isinstance(embeddings, (list, np.ndarray()))
-        assert len(embeddings) > 0
-        
-        # Verificar que sea un vector numerico
-        assert all(isinstance(x, (int, float, np.number)) for x in embeddings)
-        
-    def test_embed_empty_text(self, embedder):
-        """Prueba qué pasa con texto vacío"""
-        text = ""
-        embedding = embedder.embed(text)
-        
-        # Dependiendo de tu implementación, debería manejar esto
-        assert embedding is not None
-    
-    def test_embed_long_text(self, embedder):
-        """Prueba con texto largo"""
-        text = "palabra " * 1000  # Texto muy largo
-        embedding = embedder.embed(text)
-        
-        assert embedding is not None
-        assert len(embedding) > 0
-        
-    def test_embed_special_characters(self, embedder):
-        """Prueba con caracteres especiales"""
-        text = "Texto con émojis 🚀🤖 y símbolos @#$%"
-        embedding = embedder.embed(text)
-        
-        assert embedding is not None
-        assert len(embedding) > 0
-        
-    def test_embedding_consistency(self, embedder):
-        """Verifica que el mismo texto produce el mismo embedding"""
-        text = "Texto de prueba consistente"
-        
-        embedding1 = embedder.embed(text)
-        embedding2 = embedder.embed(text)
-        
-        # Convertir a numpy arrays para comparar
-        emb1 = np.array(embedding1)
-        emb2 = np.array(embedding2)
-        
-        # Deberían ser muy similares (casi idénticos)
-        assert np.allclose(emb1, emb2, rtol=1e-5)
+@pytest.fixture(scope="module")
+def embedder():
+    return Embedder()
+
+
+def test_embedding_model_initializes(embedder):
+    assert embedder.model.get_sentence_embedding_dimension() == 384
+
+
+def test_single_embedding(embedder):
+    result = embedder.get_embeddings(["Este es un nuevo texto"])
+    assert result.shape == (1, 384)
+    assert np.issubdtype(result.dtype, np.floating)
+    assert np.isfinite(result).all()
+
+
+def test_empty_text_is_rejected(embedder):
+    with pytest.raises(ValueError, match="No hay documentos válidos"):
+        embedder.get_embeddings([""])
+
+
+def test_long_text(embedder):
+    assert embedder.get_embeddings(["palabra " * 1000]).shape == (1, 384)
+
+
+def test_special_characters(embedder):
+    assert embedder.get_embeddings(["Texto con emojis y símbolos @#$%"]).shape == (1, 384)
+
+
+def test_embedding_consistency(embedder):
+    texts = ["Texto de prueba consistente"]
+    np.testing.assert_allclose(
+        embedder.get_embeddings(texts), embedder.get_embeddings(texts), rtol=1e-5, atol=1e-7
+    )

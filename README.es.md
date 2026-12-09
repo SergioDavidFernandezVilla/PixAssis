@@ -1,172 +1,77 @@
 # PixAssis RAG API
 
-Sistema RAG (Retrieval-Augmented Generation) listo para producción con búsqueda híbrida, re-ranking, métricas, streaming y un CLI administrativo para ingestión de datasets.
+PixAssis convierte PDFs y páginas web en un corpus consultable. Usa **recuperación densa en dos etapas con FAISS y CrossEncoder** y puede transmitir respuestas de Groq como texto plano por HTTP.
 
-Diseñado para casos de uso reales: chat privado con documentos, sistemas de soporte interno y bases de conocimiento empresariales.
+[English](readme.md) · [Arquitectura y límites](docs/ARCHITECTURE.md) · [Resultados y metodología](docs/BENCHMARKS.md)
 
-## ✨ Características Clave
+## Arranque local
 
-### 🎯 Core RAG
+Prepara Python 3.12 y una instancia local de MongoDB. Desde la raíz, crea el entorno virtual y activa el que corresponda a tu terminal.
 
-- 🔎 Búsqueda híbrida (FAISS + semántica / palabras clave)
-- 🎯 Re-Ranker con Cross-Encoder
-- ⚡ Respuestas en streaming en tiempo real
-- 📚 Soporte multi-fuente de documentos
-- 🧠 Respuestas contextuales vía embeddings
+Si usas Docker, deja MongoDB en ejecución en otra terminal.
 
-### 🔐 Seguridad & Control
-
-- 🔑 OAuth opcional (Google / GitHub)
-- 🚦 Rate limiting
-  - Anónimos: 10 req/hora
-  - Autenticados: 100 req/hora
-- 🛡️ Manejo robusto de errores
-
-### 📊 Observabilidad
-
-- Métricas de latencia
-- Uso de re-ranker
-- Queries por hora
-- Listo para Prometheus / Grafana
-
-### 🛠️ CLI Administrativo (Ingestión de Datos)
-
-- Agregar datasets sin redeploy
-- Crawling de sitios web con CrawlerAI + LLM
-- Ingestión de PDFs, páginas web y fuentes personalizadas
-- Reconstrucción de índices vectoriales de forma interactiva
-
-## 🧱 Arquitectura
-
-### API de Alto Nivel
-
-```
-Cliente (Web UI)
-└── API (FastAPI)
-    ├── Routers (ask, search, metrics, health)
-    ├── RAGService (singleton)
-    │   ├── Embedder
-    │   ├── HybridFaissStore (+ Re-Ranker)
-    │   └── LLM Client
-    └── Metrics / State
+```sh
+docker run --rm --publish 127.0.0.1:27017:27017 mongo:7.0
 ```
 
-### Sistema Core RAG
-
-```
-system_rag/
-├── config/
-├── embeddings/
-├── ingest/
-├── llm/
-├── rag/
-├── services/
-│   └── rag_user (RAGService singleton)
-├── vectorstore/
-├── tests/
-├── utils/
-└── rag_admin_cli.py
+```sh
+python -m venv .venv
+# PowerShell: .venv/Scripts/Activate.ps1
+# Bash: source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+python -m pip install -r requirements.txt
 ```
 
-## 🚀 Endpoints de la API
+Copia `.env.example` a `.env` y configura `MONGO_URI` y `DB_NAME`. El SDK requiere `GROQ_API_KEY` al construir el cliente. Puedes usar un valor local de prueba para health y búsqueda, que no consultan a Groq. Reserva las credenciales reales para generación o ingesta autorizadas.
 
-- `GET /api/health`
-- `POST /api/ask`
-- `POST /api/ask/streaming`
-- `POST /api/search`
-- `POST /api/reload`
-- `GET /api/stats`
-- `GET /api/metrics`
-- `GET /api/metrics/recent`
-- `GET /api/dashboard`
-
-## ⚙️ Configuración del Entorno
-
-Crea un archivo `.env`:
-
-```env
-GROQ_API_KEY=your_api_key
-DEFAULT_MODEL=fast
-RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
-
-MAX_RETRIES=3
-TIMEOUT=30.0
-DEBUG=true
-
-MONGO_URI=mongodb://localhost:27017
-DB_NAME=database
-USER=user
-PASSWORD=password
-```
-
-## ▶️ Ejecución Local
-
-### Backend
-
-> ⚠️ **Es obligatorio usar entorno virtual**
-
-```bash
-python -m venv venv
-source venv/bin/activate  # Linux / macOS
-venv\Scripts\activate     # Windows
-pip install -r requirements.txt
-```
-
-Desde la raíz `app/`:
-
-```bash
+```sh
 python -m backend.main
 ```
 
-**Backend disponible en:**
+En otra terminal, consulta el corpus incluido. En PowerShell usa `curl.exe`. El primer arranque puede descargar los modelos.
 
-- http://localhost:8000
+```sh
+curl --fail --silent --show-error http://localhost:8000/api/health
+curl --fail --silent --show-error --request POST --get --data-urlencode "question=¿Qué es la inteligencia artificial?" http://localhost:8000/api/search
+```
 
-**Documentación de la API:**
+Con acceso autorizado a Groq, prueba el stream de texto.
 
-- http://localhost:8000/docs
+```sh
+curl --no-buffer --fail --request POST --get --data-urlencode "question=¿Qué es la inteligencia artificial?" http://localhost:8000/api/ask/streaming
+```
 
-### Frontend
+## CLI administrativo
 
-```bash
-cd frontend
-npm install
+```sh
+python -m system_RAG.rag_admin_cli
+```
+
+Usa `agregar` para ingestar una URL pública o un PDF de `pdf/`. Para ingesta web, ejecuta primero `crawl4ai-setup`. El CLI envía el texto extraído a Groq y escribe el dataset en `datasets/`. Procesa una fuente por invocación porque el código actual registra solo la última fuente exitosa del lote. Reinicia FastAPI para que lea el nuevo corpus.
+
+Comandos disponibles: `fuentes`, `agregar`, `cambiar`, `modelo`, `info-modelo`, `reranker`, `stats`, `ayuda`, `debug` y `salir`. El CLI interpreta el resto como consultas.
+
+## Frontend
+
+Usa Node.js `>=20.9.0`. Copia `frontend/rag-ui/.env.example` a `frontend/rag-ui/.env.local` y configura MongoDB, el secreto de NextAuth y los proveedores OAuth.
+
+```sh
+cd frontend/rag-ui
+npm ci
 npm run dev
 ```
 
-**Frontend:**
+La UI usa el puerto `3000` y el hook de streaming llama a la API local en el `8000`. NextAuth gestiona la sesión web. La API conserva un manejo de identidad de demostración y debe mantenerse en un entorno de desarrollo confiable.
 
-- http://localhost:3000
+## Estado y rendimiento
 
-## 🧠 CLI Administrativo – Gestión de Datasets
+El índice FAISS se reconstruye desde JSON al arrancar. La ruta de recarga en caliente y el borrado masivo devuelven `501`. El botón para limpiar el historial elimina la copia del navegador.
 
-> Debe ejecutarse desde la raíz del proyecto con venv activado
+| Medición local con 58 chunks y 40 muestras | p95 |
+| --- | ---: |
+| Recuperación en dos etapas | 1234.793 ms |
+| `/api/health` con dos streams concurrentes simulados | 1.461 ms |
+| `/api/metrics` con dos streams concurrentes simulados | 2.829 ms |
+| Primer fragmento ASGI con proveedor simulado | 1212.190 ms |
 
-```bash
-python -m system_rag.rag_admin_cli
-```
-
-**Capacidades:**
-
-- Agregar nuevas fuentes de datos
-- Crawling de sitios web con IA
-- Reconstruir índices FAISS
-- Gestionar datasets activos de forma interactiva
-
-## 🧪 Casos de Uso
-
-- Chat privado con documentos
-- Bots de soporte interno
-- Bases de conocimiento empresariales
-- Demos públicas controladas
-- Auditoría y optimización de RAG
-
-## 🧊 Estado del Proyecto
-
-**Estable / Congelado**
-
-Listo para producción, demos, freelancing y despliegues.
-
-## 📬 Contacto
-
-Proyecto de demostración para trabajo freelance y consultoría en RAG.
+[Benchmarks](docs/BENCHMARKS.md) documenta el entorno, la metodología y los percentiles completos. Los tiempos de Groq por red quedan pendientes.

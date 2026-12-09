@@ -94,7 +94,8 @@ async def ask_streaming_endpoint(
     print(f"📊 [{user['type']}] User: {user['id']} | Question: {question[:50]}...")
     
     try:
-        generator = state.rag_service.ask(
+        generator = await run_in_threadpool(
+            state.rag_service.ask,
             question,
             stream=True,
             use_reranker=use_reranker
@@ -160,12 +161,10 @@ async def reload_sources(user: dict = Depends(get_current_user)):
     if not state.rag_service:
         raise HTTPException(status_code=503, detail="RAG not initialized")
 
-    await run_in_threadpool(state.rag_service.reload_sources)
-    
-    return {
-        "message": "Fuentes recargadas exitosamente",
-        "user": user["id"]
-    }
+    raise HTTPException(
+        status_code=501,
+        detail="Recarga en caliente no disponible. Reinicia la API para cargar las fuentes.",
+    )
 
 
 @router.get("/stats")

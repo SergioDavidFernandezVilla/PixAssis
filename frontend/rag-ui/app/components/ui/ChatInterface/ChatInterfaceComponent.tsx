@@ -14,6 +14,14 @@ import { Conversation, Message } from "@/types/chat";
 //COMPONENTS
 import SideBarComponent from "../sidebar/SideBarComponent";
 
+type StoredConversation = Omit<Conversation, "createdAt" | "updatedAt" | "messages"> & {
+  createdAt: string;
+  updatedAt: string;
+  messages: (Omit<Message, "id" | "timestamp"> & { id?: string; timestamp: string })[];
+};
+
+const emptyMessages: Message[] = [];
+
 export default function ChatInterfaceComponent() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<
@@ -32,21 +40,22 @@ export default function ChatInterfaceComponent() {
       console.log("📦 LocalStorage raw:", saved);
 
       if (saved) {
-        const parsed = JSON.parse(saved);
+        const parsed: StoredConversation[] = JSON.parse(saved);
         console.log("📦 Parsed conversations:", parsed);
 
         // Migrar IDs duplicados
-        const migrated = parsed.map((conv: any) => ({
+        const migrated = parsed.map((conv) => ({
           ...conv,
           createdAt: new Date(conv.createdAt),
           updatedAt: new Date(conv.updatedAt),
-          messages: conv.messages.map((msg: any, index: number) => ({
+          messages: conv.messages.map((msg, index) => ({
             ...msg,
             id: msg.id || `msg_${index}_${uuidv4()}`, // ✅ Asegurar ID único
             timestamp: new Date(msg.timestamp),
           })),
         }));
 
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Browser storage is only readable after hydration.
         setConversations(migrated);
         if (migrated.length > 0) {
           setCurrentConversationId(migrated[0].id);
@@ -71,7 +80,7 @@ export default function ChatInterfaceComponent() {
   const currentConversation = conversations.find(
     (conv) => conv.id === currentConversationId
   );
-  const messages = currentConversation?.messages || [];
+  const messages = currentConversation?.messages ?? emptyMessages;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -84,6 +93,7 @@ export default function ChatInterfaceComponent() {
   // Actualizar respuesta del asistente
   useEffect(() => {
     if (answer && currentConversationId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Copy the streamed answer into browser history.
       setConversations((prev) =>
         prev.map((conv) => {
           if (conv.id !== currentConversationId) return conv;

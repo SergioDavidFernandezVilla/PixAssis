@@ -1,0 +1,61 @@
+[
+  {
+    "id": "es01",
+    "query": "¿Qué estudia la informática y cómo se relaciona con el procesamiento de información?",
+    "relevant": [
+      "concepto_de_20260102_011925/doc_0",
+      "concepto_de_20260102_011925/doc_5",
+      "concepto_de_20260102_011925/doc_6",
+      "concepto_de_20260102_011925/doc_14"
+    ]
+  },
+  {
+    "id": "es02",
+    "query": "¿Cómo se distingue lo que hace un sistema operativo de lo que hace una aplicación para el usuario?",
+    "relevant": ["concepto_de_20260102_011925/doc_11"]
+  },
+  {
+    "id": "es03",
+    "query": "¿Cómo clasificar un teclado, un monitor y un periférico que puede enviar y recibir datos?",
+    "relevant": ["concepto_de_20260102_011925/doc_10"]
+  },
+  {
+    "id": "es04",
+    "query": "¿Cómo se relaciona aprender de los datos con tomar decisiones en inteligencia artificial?",
+    "relevant": ["concepto_de_20260102_011925/doc_1", "concepto_de_20260102_011925/doc_2"]
+  },
+  {
+    "id": "es05",
+    "query": "¿Qué área de la informática permite que una computadora analice el significado de un texto para traducirlo?",
+    "relevant": ["concepto_de_20260102_011925/doc_4"]
+  },
+  {
+    "id": "en01",
+    "query": "How can a language model use newly published facts without updating its weights?",
+    "relevant": [
+      "en_wikipedia_org_20260107_165001/doc_1",
+      "en_wikipedia_org_20260107_165001/doc_3",
+      "en_wikipedia_org_20260107_165001/doc_4"
+    ]
+  },
+  {
+    "id": "en02",
+    "query": "Why can a dense encoder match paraphrases while a sparse encoder is suited to exact terms?",
+    "relevant": ["en_wikipedia_org_20260107_165001/doc_6", "en_wikipedia_org_20260107_165001/doc_7"]
+  },
+  {
+    "id": "en03",
+    "query": "How should a passage splitter preserve natural boundaries in source code or HTML?",
+    "relevant": ["en_wikipedia_org_20260107_165001/doc_9"]
+  },
+  {
+    "id": "en04",
+    "query": "Why might a retrieval-augmented assistant still give a wrong answer after finding factual passages?",
+    "relevant": ["en_wikipedia_org_20260107_165001/doc_2", "en_wikipedia_org_20260107_165001/doc_11"]
+  },
+  {
+    "id": "en05",
+    "query": "Who introduced RAG in 2020 and what two components did their architecture combine?",
+    "relevant": ["en_wikipedia_org_20260107_165001/doc_12"]
+  }
+]

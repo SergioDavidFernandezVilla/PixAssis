@@ -11,28 +11,8 @@ async def get_conversations(user_id:str, limit: int = 50, skip: int = 0):
 
 @router.delete("/conversations/{user_id}")
 async def delete_all_conversations_by_user_id(user_id: str):
-    """Eliminar todas las conversaciones de un usuario"""
-    try:
-        deleted_count = await func_delete_conversation_by_id(user_id)
-        
-        if deleted_count > 0:
-            return {
-                "success": True,
-                "message": f"✅ Se eliminaron {deleted_count} conversaciones",
-                "deleted_count": deleted_count
-            }
-        else:
-            return {
-                "success": False,
-                "message": "⚠️ No se encontraron conversaciones para eliminar",
-                "deleted_count": 0
-            }
-    
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error al eliminar conversaciones: {str(e)}"
-        )
+    """Desactiva el borrado masivo mientras la API carece de verificación de identidad."""
+    raise HTTPException(status_code=501, detail="Borrado masivo no disponible.")
         
 @router.delete("/conversation/{user_id}")
 async def delete_conversation_by_id(conversation_id:str, user_id:str):

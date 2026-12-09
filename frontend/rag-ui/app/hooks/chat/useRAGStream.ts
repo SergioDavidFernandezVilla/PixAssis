@@ -1,18 +1,4 @@
-//TYPES
-import { API_CHAT_URL_WITH_STREAM } from "@/utils/chat/API_CHAT";
-import { API_URL_HOME } from "@/utils/fetch/API";
-
-// LIBRERIAS
-import { useSession } from "next-auth/react";
 import { useState } from "react";
-import { APIFetchStream } from "../API/useFetchStream";
-
-interface StreamMessage {
-  type: "status" | "chunk" | "done" | "error";
-  content?: string;
-  full?: string;
-  message?: string;
-}
 
 export function useRAGStream() {
   const [answer, setAnswer] = useState("");

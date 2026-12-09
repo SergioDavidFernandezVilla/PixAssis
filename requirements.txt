@@ -1,0 +1,13 @@
+crawl4ai==0.9.6
+faiss-cpu==1.16.1
+fastapi==0.166.0
+groq==1.7.0
+motor==3.7.1
+numpy==2.5.5
+pydantic==2.14.4
+pymongo==4.20.2
+PyPDF2==3.0.1
+python-dotenv==1.2.4
+sentence-transformers==5.7.0
+transformers==4.57.6
+uvicorn==0.56.0

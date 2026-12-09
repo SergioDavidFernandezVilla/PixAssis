@@ -150,17 +150,13 @@ class RAGService:
         
         # ✅ Métricas: inicio
         start_time = time.time()
-        retrieval_start = time.time()
+        rerank_requested = self.config.use_reranker if use_reranker is None else use_reranker
+        should_rerank = rerank_requested and self.rag.has_reranker
 
-    
         result = self.rag.run(
             question=question,
             k=top_k or self.config.top_k,
-            use_reranker=(
-                use_reranker
-                if use_reranker is not None
-                else self.config.use_reranker
-            ),
+            use_reranker=should_rerank,
             initial_k=self.config.initial_k,
             score_threshold=self.config.score_threshold,
             stream=stream,
@@ -173,7 +169,7 @@ class RAGService:
         # Actualizar métricas
         self._update_metrics(
             total_time_ms=total_time,
-            used_reranker=use_reranker or self.config.use_reranker,
+            used_reranker=should_rerank,
             doc_count=top_k or self.config.top_k
         )
 

@@ -77,30 +77,18 @@ class RAGPipeline:
         # Decidir si usar re-ranking
         should_rerank = use_reranker and self.has_reranker
         
-        if should_rerank:
-            # HYBRID SEARCH: FAISS + Re-Ranker
-            
-            # Si no se especifica initial_k, usar 4x más candidatos
-            if initial_k is None:
-                initial_k = min(k * 4, len(self.docs))
-            
-            # Buscar con HybridFaissStore
-            results = self.store.search_query_db_vector(
-                query_vectors=query_vector,
-                k=k,
-                initial_k=initial_k,
-                use_reranker=True,
-                query_text=question,  # Necesario para re-ranker
-                score_threshold=score_threshold
-            )
-            
-            # Extraer documentos de los resultados
-            retrieved_docs = self._extract_docs_from_hybrid_results(results[0], k)
-            
-        else:
-            # SOLO FAISS (búsqueda vectorial clásica)
-            distances, indices = self.store.search_query_db_vector(query_vector, k=k)
-            retrieved_docs = self._extract_docs_from_faiss_results(distances, indices, k)
+        if should_rerank and initial_k is None:
+            initial_k = min(k * 4, len(self.docs))
+
+        results = self.store.search_query_db_vector(
+            query_vectors=query_vector,
+            k=k,
+            initial_k=initial_k,
+            use_reranker=should_rerank,
+            query_text=question,
+            score_threshold=score_threshold,
+        )
+        retrieved_docs = self._extract_docs(results[0], k)
         
         # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         # FASE 3: Construir contexto
@@ -158,7 +146,7 @@ class RAGPipeline:
         for chunk in self.llm.generate(context, question, stream=True):
             yield chunk
     
-    def _extract_docs_from_hybrid_results(
+    def _extract_docs(
         self, 
         results: List[Dict], 
         k: int
@@ -192,57 +180,19 @@ class RAGPipeline:
             if idx < len(self.docs):
                 doc_content = self.docs[idx]
                 
-                retrieved_docs.append({
+                reranked = 'rerank_score' in result
+                doc = {
                     'rank': i + 1,
                     'content': doc_content,
-                    'score': result.get('rerank_score', result.get('final_score', 0)),
-                    'score_type': 'rerank' if 'rerank_score' in result else 'vector',
+                    'score': result['rerank_score'] if reranked else result['vector_score'],
+                    'score_type': 'rerank' if reranked else 'vector',
                     'metadata': result.get('metadata', {})
-                })
-        
+                }
+                if not reranked:
+                    doc['distance'] = result['distance']
+                retrieved_docs.append(doc)
+
         return retrieved_docs
-    
-    def _extract_docs_from_faiss_results(
-        self, 
-        distances: np.ndarray, 
-        indices: np.ndarray, 
-        k: int
-    ) -> List[Dict]:
-        """
-        Extrae documentos de resultados de FAISS clásico
-        
-        Args:
-            distances: Array de distancias [shape: (1, k)]
-            indices: Array de índices [shape: (1, k)]
-            k: Número máximo de documentos
-        
-        Returns:
-            Lista de documentos con metadata
-        """
-        retrieved_docs = []
-        
-        for i, (dist, idx) in enumerate(zip(distances[0], indices[0])):
-            # FAISS retorna -1 para slots vacíos
-            if idx == -1:
-                continue
-            
-            # Verificar que el índice es válido
-            if idx < len(self.docs):
-                doc_content = self.docs[idx]
-                
-                # Convertir distancia L2 a score de similitud
-                score = 1 / (1 + float(dist))
-                
-                retrieved_docs.append({
-                    'rank': i + 1,
-                    'content': doc_content,
-                    'score': score,
-                    'score_type': 'vector',
-                    'distance': float(dist),
-                    'metadata': {}
-                })
-        
-        return retrieved_docs[:k]
     
     def _build_context(self, retrieved_docs: List[Dict]) -> str:
         """
@@ -289,19 +239,14 @@ class RAGPipeline:
         
         should_rerank = use_reranker and self.has_reranker
         
-        if should_rerank:
-            if initial_k is None:
-                initial_k = min(k * 4, len(self.docs))
-            
-            results = self.store.search_query_db_vector(
-                query_vectors=query_vector,
-                k=k,
-                initial_k=initial_k,
-                use_reranker=True,
-                query_text=question
-            )
-            
-            return self._extract_docs_from_hybrid_results(results[0], k)
-        else:
-            distances, indices = self.store.search_query_db_vector(query_vector, k=k)
-            return self._extract_docs_from_faiss_results(distances, indices, k)
+        if should_rerank and initial_k is None:
+            initial_k = min(k * 4, len(self.docs))
+
+        results = self.store.search_query_db_vector(
+            query_vectors=query_vector,
+            k=k,
+            initial_k=initial_k,
+            use_reranker=should_rerank,
+            query_text=question,
+        )
+        return self._extract_docs(results[0], k)

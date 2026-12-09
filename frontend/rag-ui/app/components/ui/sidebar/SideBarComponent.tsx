@@ -9,12 +9,6 @@ import { useSession } from "next-auth/react";
 //COMPONENTS
 import UserPerfilComponent from "../perfil_user/UserPerfilComponent";
 
-// API
-import { API_DELETE_CONVERSATIONS, API_URL_HOME } from "@/utils/fetch/API";
-
-// HOOKS
-import { useRAGStream } from "@/app/hooks/chat/useRAGStream";
-
 interface SideBarProps {
   currentConversationId: string | null;
   setCurrentConversationId: (id: string | null) => void;
@@ -31,7 +25,6 @@ export default function SideBarComponent({
   setConversations,
 }: SideBarProps) {
   const { data: session } = useSession();
-  const { setError, setIsLoading } = useRAGStream();
 
   const handleNewChat = () => {
     setCurrentConversationId(null);
@@ -57,38 +50,11 @@ export default function SideBarComponent({
     }
   };
 
-  const all_delete_converstions = async () => {
-    const userID = session?.user?.id || "anonymous";
-
-    try {
-      const response = await fetch(
-        `${API_URL_HOME}${API_DELETE_CONVERSATIONS}${userID}`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Error ${response.status}: ${errorText}`);
-      }
-
-      return response;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
-      setIsLoading(false);
-    }
-  };
-
   const handleClearAllHistory = () => {
-    if (confirm("¿Estás seguro de que quieres eliminar todo el historial?")) {
+    if (confirm("¿Quieres eliminar el historial de este navegador?")) {
       setConversations([]);
       setCurrentConversationId(null);
-      all_delete_converstions();
-      // Si usas localStorage (aunque no deberías en artifacts)
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("pixassis_conversations");
-      }
+      localStorage.removeItem("pixassis_conversations");
     }
   };
 

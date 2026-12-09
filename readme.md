@@ -1,172 +1,98 @@
 # PixAssis RAG API
 
-Production-ready Retrieval-Augmented Generation (RAG) system with Hybrid Search, re-ranking, metrics, streaming, and an administrative CLI for dataset ingestion.
+PixAssis indexes technical documents and web pages for question answering. It uses **two-stage dense retrieval with FAISS and a CrossEncoder** and can return Groq responses as plain-text HTTP streams. The repository includes a FastAPI service, an interactive ingestion CLI, and a Next.js chat UI.
 
-Designed for real-world use cases: private document chat, internal support systems, and enterprise knowledge bases.
+[Español](README.es.md) · [Architecture and threat model](docs/ARCHITECTURE.md) · [Benchmarks](docs/BENCHMARKS.md)
 
-## ✨ Key Features
-
-### 🎯 Core RAG
-
-- 🔎 Hybrid Search (FAISS + semantic / keyword)
-- 🎯 Cross-Encoder Re-Ranker
-- ⚡ Real-time streaming responses
-- 📚 Multi-source document support
-- 🧠 Context-aware answers via embeddings
-
-### 🔐 Security & Control
-
-- 🔑 Optional OAuth (Google / GitHub)
-- 🚦 Rate limiting
-  - Anonymous: 10 req/hour
-  - Authenticated: 100 req/hour
-- 🛡️ Robust error handling
-
-### 📊 Observability
-
-- Latency metrics
-- Re-ranker usage
-- Queries per hour
-- Ready for Prometheus / Grafana
-
-### 🛠️ Admin CLI (Dataset Ingestion)
-
-- Add datasets without redeploy
-- Crawl websites using CrawlerAI + LLM
-- Ingest PDFs, web pages, and custom sources
-- Rebuild vector indexes interactively
-
-## 🧱 Architecture
-
-### High-Level API
-
-```
-Client (Web UI)
-└── API (FastAPI)
-    ├── Routers (ask, search, metrics, health)
-    ├── RAGService (singleton)
-    │   ├── Embedder
-    │   ├── HybridFaissStore (+ Re-Ranker)
-    │   └── LLM Client
-    └── Metrics / State
+```mermaid
+flowchart LR
+    Source[PDF or web page] --> Extract[Text extraction]
+    Extract --> Segment[Chunking with Groq]
+    Segment --> Embed[Sentence Transformers]
+    Embed --> JSON[Local JSON with text and vectors]
+    JSON --> FAISS[In-memory FAISS index]
+    Question --> QueryEmbed[Query embedding]
+    QueryEmbed --> FAISS
+    FAISS --> Rank[CrossEncoder reranking]
+    Rank --> Context[Retrieved context]
+    Context --> Gen[Groq generation]
+    Gen --> UI[FastAPI response or text stream]
+    NextAuth[NextAuth sessions] --> Mongo[(MongoDB)]
+    Conversations[Conversation API] --> Mongo
 ```
 
-### Core RAG System
+## Run the API locally
 
-```
-system_rag/
-├── config/
-├── embeddings/
-├── ingest/
-├── llm/
-├── rag/
-├── services/
-│   └── rag_user (RAGService singleton)
-├── vectorstore/
-├── tests/
-├── utils/
-└── rag_admin_cli.py
+Start with Python 3.12 and a local MongoDB instance. Run these commands from the repository root. Use the activation command for your platform, or call the virtual environment’s Python directly.
+
+If you use Docker, keep this MongoDB container running in a separate terminal.
+
+```sh
+docker run --rm --publish 127.0.0.1:27017:27017 mongo:7.0
 ```
 
-## 🚀 API Endpoints
-
-- `GET /api/health`
-- `POST /api/ask`
-- `POST /api/ask/streaming`
-- `POST /api/search`
-- `POST /api/reload`
-- `GET /api/stats`
-- `GET /api/metrics`
-- `GET /api/metrics/recent`
-- `GET /api/dashboard`
-
-## ⚙️ Environment Setup
-
-Create a `.env` file:
-
-```env
-GROQ_API_KEY=your_api_key
-DEFAULT_MODEL=fast
-RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
-
-MAX_RETRIES=3
-TIMEOUT=30.0
-DEBUG=true
-
-MONGO_URI=mongodb://localhost:27017
-DB_NAME=database
-USER=user
-PASSWORD=password
+```sh
+python -m venv .venv
+# PowerShell: .venv/Scripts/Activate.ps1
+# Bash: source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+python -m pip install -r requirements.txt
 ```
 
-## ▶️ Run Locally
+Copy `.env.example` to `.env`. Set `MONGO_URI` to your development server’s connection string and set `DB_NAME` to a dedicated database. `GROQ_API_KEY` is needed when constructing the SDK client. For a local smoke check limited to health and retrieval, a throwaway placeholder suffices because these routes never call Groq. Use real credentials only for an authorized generation or ingestion run.
 
-### Backend
-
-> ⚠️ **Virtual environment required**
-
-```bash
-python -m venv venv
-source venv/bin/activate  # Linux / macOS
-venv\Scripts\activate     # Windows
-pip install -r requirements.txt
-```
-
-From the `app/` root:
-
-```bash
+```sh
 python -m backend.main
 ```
 
-**Backend available at:**
+In a second terminal, use `curl` (`curl.exe` in PowerShell). The indexed starter corpus is already included. The first boot may download model weights.
 
-- http://localhost:8000
+```sh
+curl --fail --silent --show-error http://localhost:8000/api/health
+curl --fail --silent --show-error --request POST --get --data-urlencode "question=What is artificial intelligence?" http://localhost:8000/api/search
+```
 
-**API Docs:**
+With authorized provider access, send an answer request with:
 
-- http://localhost:8000/docs
+```sh
+curl --no-buffer --fail --request POST --get --data-urlencode "question=What is artificial intelligence?" http://localhost:8000/api/ask/streaming
+```
 
-### Frontend
+`/docs` lists the registered API. `/api/reload` returns `501` after its existing request checks. Restart the API to load a changed corpus. Bulk conversation deletion also returns `501`. The frontend’s clear-history action deletes browser-local history.
 
-```bash
-cd frontend
-npm install
+## Ingest a source
+
+```sh
+python -m system_RAG.rag_admin_cli
+```
+
+Select a model and active source, enter `agregar`, then choose web or PDF. Enter a public URL or a repository-relative path to one of the sample files in `pdf/` and finish input with `salir`. For web ingestion, first run `crawl4ai-setup` to prepare the browser. Ingestion sends extracted text to Groq and writes datasets under `datasets/`. Ingest one source per command invocation because the current batch code only registers the last successful source. Restart FastAPI to load the new content.
+
+The CLI accepts free-text queries and the commands `fuentes`, `agregar`, `cambiar`, `modelo`, `info-modelo`, `reranker`, `stats`, `ayuda`, `debug`, and `salir`.
+
+## Run the UI
+
+Use Node.js `>=20.9.0`. Copy `frontend/rag-ui/.env.example` to `frontend/rag-ui/.env.local` and configure MongoDB, the NextAuth secret, and the OAuth providers. The streaming hook connects to the local API on port `8000`.
+
+```sh
+cd frontend/rag-ui
+npm ci
 npm run dev
 ```
 
-**Frontend:**
+The UI defaults to port `3000`. NextAuth handles the web session. FastAPI’s Bearer handling is a demo stub, so keep both services within a trusted development environment.
 
-- http://localhost:3000
+## Benchmarks
 
-## 🧠 Admin CLI – Dataset Management
+Warmed runs used a 58-chunk corpus, cached models, and 40 samples per measurement on a local CPU. The full [benchmark results and commands](docs/BENCHMARKS.md) include p50, p95, p99, and the concurrent probe methodology.
 
-> Must be executed from project root with venv activated
+| Measurement | p95 |
+| --- | ---: |
+| Two-stage retrieval | 1234.793 ms |
+| `/api/health` with two concurrent mock streams | 1.461 ms |
+| `/api/metrics` with two concurrent mock streams | 2.829 ms |
+| First ASGI body fragment with a mock provider | 1212.190 ms |
 
-```bash
-python -m system_rag.rag_admin_cli
-```
+The mock stream includes retrieval and ASGI overhead. Provider TTFT and end-to-end network latency remain unmeasured.
 
-**Capabilities:**
-
-- Add new data sources
-- Crawl websites with AI
-- Rebuild FAISS indexes
-- Manage active datasets interactively
-
-## 🧪 Use Cases
-
-- Private document chat
-- Internal support bots
-- Enterprise knowledge bases
-- Controlled public demos
-- RAG auditing & optimization
-
-## 🧊 Project Status
-
-**Stable / Frozen**
-
-Production-ready for demos, freelancing, and deployments.
-
-## 📬 Contact
-
-Demonstration project for freelance work and RAG consulting.
+The flat FAISS index is simple to rebuild from JSON and performs an exact scan. The CrossEncoder reranks only the retrieved candidates, adding inference cost per query. MongoDB stores application records separately from the vector corpus.
