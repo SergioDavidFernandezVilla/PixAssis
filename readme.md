@@ -2,7 +2,7 @@
 
 PixAssis indexes technical documents and web pages for question answering. It uses **two-stage dense retrieval with FAISS and a CrossEncoder** and can return Groq responses as plain-text HTTP streams. The repository includes a FastAPI service, an interactive ingestion CLI, and a Next.js chat UI.
 
-[Español](README.es.md) · [Architecture and threat model](docs/ARCHITECTURE.md) · [Benchmarks](docs/BENCHMARKS.md)
+[Architecture and threat model](docs/ARCHITECTURE.md) · [Benchmarks](docs/BENCHMARKS.md)
 
 ```mermaid
 flowchart LR
